@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const { DEFAULT_CATEGORY } = require("./lib/categories");
 const { openStore } = require("./lib/store");
 const { createAddressLookup } = require("./lib/address");
 
@@ -9,13 +10,17 @@ function validLocation(body) {
     Number.isFinite(body?.lng) && Math.abs(body.lng) <= 180;
 }
 
-function readFields(body) {
+function readFields(body, categories) {
   const limits = { title: 100, description: 2000, address: 500, author: 80 };
   const fields = {};
   for (const [key, limit] of Object.entries(limits)) {
     const value = body?.[key];
     if (typeof value !== "string" || !value.trim() || value.length > limit) return null;
     fields[key] = value.trim();
+  }
+  if (body.category !== undefined) {
+    if (!categories.some(category => category.id === body.category)) return null;
+    fields.category = body.category;
   }
   return fields;
 }
@@ -31,13 +36,14 @@ async function createApp({
   addressForPoi = createAddressLookup()
 } = {}) {
   const store = await openStore(directory);
+  const categories = store.read().categories;
   const app = express();
   app.set("view engine", "ejs");
   app.set("views", path.join(__dirname, "views"));
   app.use(express.static(path.join(__dirname, "public")));
 
   app.get("/", (req, res) => {
-    res.render("index", { title: "StadtApp Heidelberg" });
+    res.render("index", { title: "StadtApp Heidelberg", categories });
   });
 
   app.use("/api", express.json({ limit: "24kb" }));
@@ -57,17 +63,17 @@ async function createApp({
   });
 
   app.post("/api/pois", async (req, res) => {
-    const fields = readFields(req.body);
+    const fields = readFields(req.body, categories);
     if (!fields || !validLocation(req.body)) {
       return res.status(400).json({ error: "Bitte prüfe alle Felder und den Standort." });
     }
-    const poi = { id: randomUUID(), lat: req.body.lat, lng: req.body.lng, ...fields };
+    const poi = { id: randomUUID(), lat: req.body.lat, lng: req.body.lng, category: DEFAULT_CATEGORY, ...fields };
     await store.update(data => data.pois.push(poi));
     res.status(201).json(poi);
   });
 
   app.put("/api/pois/:id", async (req, res) => {
-    const fields = readFields(req.body);
+    const fields = readFields(req.body, categories);
     if (!fields) return res.status(400).json({ error: "Bitte prüfe alle Felder." });
     const updated = await store.update(data => {
       const poi = data.pois[findPoi(data, req.params.id)];

@@ -16,7 +16,7 @@ async function scratch(t) {
 
 const example = {
   title: "Testort", description: "Am Fluss", address: "Testweg 3",
-  author: "Test", lat: 49.41, lng: 8.69
+  author: "Test", category: "park", lat: 49.41, lng: 8.69
 };
 
 test("POI API: create, edit, reopen, delete and reject invalid input", async t => {
@@ -36,14 +36,18 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
     method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
   });
 
-  assert.match(await (await fetch(base + "/")).text(), /Neuer POI/);
+  const html = await (await fetch(base + "/")).text();
+  assert.match(html, /Neuer POI/);
+  assert.match(html, /id="filter-button"/);
+  assert.match(html, /<select name="category"/);
+  assert.match(html, /<option value="cafe">☕ Café<\/option>/);
   assert.equal((await fetch(base + "/data/app.json")).status, 404);
   assert.deepEqual(await (await api()).json(), []);
   const address = await api("/address", "POST", { lat: example.lat, lng: example.lng });
   assert.equal((await address.json()).address, example.address);
   assert.equal((await api("/address", "POST", { lat: 0, lng: 0 })).status, 503);
   assert.equal((await api("/address", "POST", { lat: 100, lng: 0 })).status, 400);
-  for (const bad of [{ lat: null }, { lng: 181 }, { author: " " }, { title: "x".repeat(101) }]) {
+  for (const bad of [{ category: "unknown" }, { category: null }, { lat: null }, { lng: 181 }, { author: " " }, { title: "x".repeat(101) }]) {
     assert.equal((await api("", "POST", { ...example, ...bad })).status, 400);
   }
 
@@ -53,13 +57,40 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
   assert.ok(poi.id && poi.id !== "ignored");
   assert.deepEqual(await (await api()).json(), [{ ...example, id: poi.id }]);
   const suffix = "/" + poi.id;
-  const edited = { ...poi, address: "Manuell geändert", title: "Neuer Titel" };
+  assert.equal((await api(suffix, "PUT", { ...poi, category: "invalid" })).status, 400);
+  const edited = { ...poi, category: "cafe", address: "Manuell geändert", title: "Neuer Titel" };
   assert.deepEqual(await (await api(suffix, "PUT", edited)).json(), edited);
   assert.deepEqual((await openStore(directory)).read().pois, [edited]);
+  const { category, ...legacyFields } = edited;
+  assert.deepEqual(await (await api(suffix, "PUT", legacyFields)).json(), edited);
   assert.equal((await api(suffix, "DELETE")).status, 204);
   assert.equal((await api(suffix, "DELETE")).status, 404);
   assert.equal((await api(suffix, "PUT", edited)).status, 404);
   assert.deepEqual((await openStore(directory)).read().pois, []);
+});
+
+test("old POIs get a persistent fallback without altering existing assignments or other data", async t => {
+  const directory = await scratch(t);
+  const file = path.join(directory, "app.json");
+  const { category, ...legacy } = example;
+  const previous = {
+    settings: { city: "Heidelberg" },
+    pois: [{ id: "1", ...legacy }, { id: "2", ...example }]
+  };
+  await fs.writeFile(file, JSON.stringify(previous));
+  await openStore(directory);
+  const saved = JSON.parse(await fs.readFile(file, "utf8"));
+  assert.deepEqual(saved.settings, previous.settings);
+  assert.deepEqual(saved.pois, [{ ...previous.pois[0], category: "other" }, previous.pois[1]]);
+  assert.deepEqual((await openStore(directory)).read(), saved);
+  const ids = new Set(saved.categories.map(item => item.id));
+  for (const id of ["sight", "park", "restaurant", "cafe", "culture", "education", "other"]) {
+    assert.ok(ids.has(id));
+  }
+  for (const item of saved.categories) {
+    assert.ok(item.name && item.icon);
+    assert.match(item.color, /^#[0-9a-f]{6}$/i);
+  }
 });
 
 test("store preserves other data and rejects corrupt files", async t => {

@@ -87,7 +87,7 @@ button:disabled {
   cursor: default;
 }
 
-.brand:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+.brand:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -187,7 +187,7 @@ button:disabled {
   }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 640px) {
   .nav {
     gap: 8px;
   }
@@ -264,23 +264,61 @@ button:disabled {
   font-weight: 600;
 }
 
-.poi-pin::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 6px;
-  width: 32px;
-  height: 32px;
-  box-sizing: border-box;
-  background: radial-gradient(circle, #fff 0 5px, var(--accent) 5.5px);
-  border: 3px solid #fff;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  box-shadow: -2px 2px 6px rgb(16 42 34 / 35%);
+.category-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: #fff;
+  border: 3px solid var(--category-color);
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
 }
 
-.poi-pin:hover::before, .poi-pin:focus-visible::before {
-  --accent: #14392f;
+#poi-category {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+/* The point rotates behind the upright icon. Keep the 44px touch target. */
+.poi-pin .category-icon {
+  position: absolute;
+  isolation: isolate;
+  left: 4px;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  filter: drop-shadow(0 2px 3px rgb(16 42 34 / 35%));
+}
+
+.poi-pin .category-icon::before, .poi-pin .category-icon::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: #fff;
+  border-radius: 50%;
+  inset: 6px;
+}
+
+.poi-pin .category-icon::before {
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--category-color);
+}
+
+.poi-pin:hover .category-icon, .poi-pin:focus-visible .category-icon {
+  transform: scale(1.12);
+  transform-origin: bottom center;
 }
 
 dialog {
@@ -337,7 +375,7 @@ dialog::backdrop {
   font-weight: 600;
 }
 
-#poi-form input, #poi-form textarea {
+#poi-form input, #poi-form textarea, #poi-form select {
   display: block;
   margin-top: 6px;
   padding: 10px 12px;
@@ -388,18 +426,131 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 375px) {
+
+#filter-button[aria-expanded="true"], #filter-button.filtered {
+  border-color: var(--accent);
+  background: #e7f1eb;
+}
+
+#filter-button.filtered::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#filter-panel {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: calc(100% + 8px);
+  width: min(300px, calc(100% - 32px));
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgb(16 42 34 / 18%);
+}
+
+.filter-heading, .filter-row {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 10px;
+}
+
+.filter-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+#reset-filter {
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--accent);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.filter-row {
+  font-size: 0.94rem;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 0 4px;
+}
+
+.filter-row:hover {
+  background: #eef5f0;
+}
+
+.filter-row input {
+  order: 1;
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 auto;
+  accent-color: var(--accent);
+}
+
+#filter-done {
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 520px) {
+  #filter-button svg, #new-poi .plus {
+    display: none;
+  }
+
+  #filter-button, #new-poi {
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 400px) {
   .nav {
+    gap: 5px;
     padding-inline: 8px;
-    gap: 6px;
+  }
+
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 17px;
   }
 
   .brand {
-    gap: 5px;
+    gap: 4px;
     font-size: 1rem;
   }
+}
 
-  #new-poi .plus {
-    display: none;
+@media (max-width: 360px) {
+  .nav {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+
+  .brand {
+    font-size: 0.9rem;
+  }
+
+  .brand-icon {
+    width: 22px;
+    height: 26px;
+    font-size: 15px;
+  }
+
+  #filter-button, #new-poi {
+    padding: 0 6px;
+    font-size: 0.82rem;
   }
 }

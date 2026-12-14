@@ -8,11 +8,67 @@ function initPois(map) {
   const hint = byId("address-hint");
   const fields = ["title", "description", "address", "author"];
   const markers = new Map();
-  const pin = L.divIcon({
-    className: "poi-pin",
-    iconSize: [44, 44],
-    iconAnchor: [22, 42]
+  const categorySelect = form.elements.namedItem("category");
+  const filter = byId("filter-button");
+  const panel = byId("filter-panel");
+  const categories = new Map();
+
+  // Each category owns a Leaflet layer, including while its markers are hidden.
+  for (const row of panel.querySelectorAll(".filter-row")) {
+    const checkbox = row.querySelector("input");
+    categories.set(checkbox.value, {
+      checkbox,
+      icon: row.querySelector(".category-icon"),
+      name: row.querySelector(".category-name").textContent,
+      layer: L.layerGroup()
+    });
+    checkbox.addEventListener("change", applyFilter);
+  }
+
+  function applyFilter() {
+    let count = 0;
+    for (const { checkbox, layer } of categories.values()) {
+      if (checkbox.checked) {
+        layer.addTo(map);
+        count++;
+      } else {
+        layer.remove();
+      }
+    }
+    const limited = count < categories.size;
+    filter.classList.toggle("filtered", limited);
+    filter.setAttribute("aria-label", "Filter: " + count + " von " + categories.size + " Kategorien sichtbar");
+    byId("reset-filter").disabled = !limited;
+  }
+
+  function toggleFilter(open) {
+    panel.hidden = !open;
+    filter.setAttribute("aria-expanded", String(open));
+    if (open) setPicking(false);
+  }
+
+  filter.addEventListener("click", () => toggleFilter(panel.hidden));
+  byId("reset-filter").addEventListener("click", () => {
+    for (const { checkbox } of categories.values()) checkbox.checked = true;
+    applyFilter();
   });
+  byId("filter-done").addEventListener("click", () => {
+    toggleFilter(false);
+    filter.focus();
+  });
+  function closeOutside(event) {
+    if (!panel.hidden && !byId("filter-menu").contains(event.target)) toggleFilter(false);
+  }
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  applyFilter();
+
+  function categoryHint() {
+    const category = categories.get(categorySelect.value);
+    byId("category-hint").textContent = category && !category.checkbox.checked
+      ? "Diese Kategorie ist im Kartenfilter ausgeblendet." : "";
+  }
+  categorySelect.addEventListener("change", categoryHint);
 
   let picking = false;
   let selected = null;
@@ -45,16 +101,34 @@ function initPois(map) {
     setPicking(false);
     selected = poi;
     for (const field of fields) byId("poi-" + field).textContent = poi[field];
+    const category = categories.get(poi.category);
+    byId("poi-category").replaceChildren(category.icon.cloneNode(true), category.name);
     byId("delete-error").textContent = "";
     details.showModal();
   }
 
+  function removeMarker(id) {
+    const entry = markers.get(id);
+    if (!entry) return;
+    entry.layer.removeLayer(entry.marker);
+    markers.delete(id);
+  }
+
   function putMarker(poi) {
-    markers.get(poi.id)?.remove();
-    const marker = L.marker([poi.lat, poi.lng], { icon: pin, title: poi.title });
-    marker.on("click", () => showDetails(poi)).addTo(map);
-    marker.getElement().setAttribute("aria-label", poi.title);
-    markers.set(poi.id, marker);
+    removeMarker(poi.id);
+    const { layer, icon, name } = categories.get(poi.category);
+    const pin = L.divIcon({
+      className: "poi-pin",
+      html: icon.cloneNode(true),
+      iconSize: [44, 44],
+      iconAnchor: [22, 42]
+    });
+    const label = poi.title + " · " + name;
+    const marker = L.marker([poi.lat, poi.lng], { icon: pin, title: label });
+    marker.on("click", () => showDetails(poi));
+    marker.on("add", () => marker.getElement().setAttribute("aria-label", label));
+    layer.addLayer(marker);
+    markers.set(poi.id, { layer, marker });
   }
 
   async function loadPois() {
@@ -63,6 +137,7 @@ function initPois(map) {
       const pois = await api("");
       for (const poi of pois) putMarker(poi);
       addButton.disabled = false;
+      filter.disabled = false;
     } catch {
       byId("load-error").hidden = false;
     }
@@ -95,6 +170,8 @@ function initPois(map) {
     byId("editor-heading").textContent = poi.id ? "POI bearbeiten" : "Neuer POI";
     byId("save-error").textContent = "";
     for (const key of fields) form.elements.namedItem(key).value = poi[key] || "";
+    categorySelect.value = poi.category || "";
+    categoryHint();
     editor.showModal();
     if (!poi.id) suggestAddress(poi);
   }
@@ -111,6 +188,11 @@ function initPois(map) {
     if (picking) pick(event.latlng);
   });
   document.addEventListener("keydown", event => {
+    if (!panel.hidden && event.key === "Escape") {
+      toggleFilter(false);
+      filter.focus();
+      return;
+    }
     if (!picking) return;
     if (event.key === "Escape") setPicking(false);
     if (event.key === "Enter" && event.target === map.getContainer()) {
@@ -137,7 +219,7 @@ function initPois(map) {
 
   function setBusy(dialog, active) {
     busy = active;
-    for (const control of dialog.querySelectorAll("button, input, textarea")) {
+    for (const control of dialog.querySelectorAll("button, input, textarea, select")) {
       control.disabled = active;
     }
   }
@@ -175,8 +257,7 @@ function initPois(map) {
     setBusy(details, true);
     try {
       await api("/" + selected.id, "DELETE");
-      markers.get(selected.id).remove();
-      markers.delete(selected.id);
+      removeMarker(selected.id);
       details.close();
     } catch (error) {
       byId("delete-error").textContent = error.message || "Löschen fehlgeschlagen.";

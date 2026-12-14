@@ -23,6 +23,28 @@
       <button class="action primary" id="new-poi" type="button" aria-pressed="false" disabled>
         <span aria-hidden="true" class="plus">+</span> Neuer POI
       </button>
+      <div class="filter-menu" id="filter-menu">
+        <button type="button" class="action" id="filter-button" aria-expanded="false" aria-controls="filter-panel" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 5h18M6 12h12m-9 7h6"></path>
+          </svg>
+          Filter
+        </button>
+        <section id="filter-panel" aria-label="Kategorien filtern" hidden>
+          <div class="filter-heading">
+            <strong>Kategorien</strong>
+            <button type="button" id="reset-filter">Alle anzeigen</button>
+          </div>
+          <% for (const category of categories) { %>
+            <label class="filter-row">
+              <input type="checkbox" value="<%= category.id %>" checked>
+              <span class="category-icon" aria-hidden="true" style="--category-color: <%= category.color %>"><%= category.icon %></span>
+              <span class="category-name"><%= category.name %></span>
+            </label>
+          <% } %>
+          <button type="button" class="action primary" id="filter-done">Fertig</button>
+        </section>
+      </div>
       <button class="recenter" id="recenter" type="button" title="Karte auf Heidelberg zentrieren" aria-label="Karte auf Heidelberg zentrieren" disabled>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="7"></circle>
@@ -57,6 +79,15 @@
       <label>Titel
         <input name="title" maxlength="100" placeholder="Wie heißt dieser Ort?" required autofocus>
       </label>
+      <label>Kategorie
+        <select name="category" aria-describedby="category-hint" required>
+          <option value="" disabled selected>Kategorie wählen</option>
+          <% for (const category of categories) { %>
+            <option value="<%= category.id %>"><%= category.icon %> <%= category.name %></option>
+          <% } %>
+        </select>
+      </label>
+      <div class="hint" id="category-hint" aria-live="polite"></div>
       <label>Beschreibung
         <textarea name="description" rows="3" maxlength="2000" placeholder="Was macht ihn besonders?" required></textarea>
       </label>
@@ -79,6 +110,7 @@
       <h1 id="poi-title"></h1>
       <button class="close" type="button" data-close aria-label="Schließen" autofocus>×</button>
     </div>
+    <div id="poi-category"></div>
     <p id="poi-description"></p>
     <dl>
       <dt>Adresse</dt>
