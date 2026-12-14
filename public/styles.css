@@ -1,0 +1,194 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #242b29;
+  background: #e6ebe5;
+  --accent: #2b6354;
+  --line: #dde5df;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  flex: none;
+  position: relative;
+  z-index: 1001;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 12px rgb(28 48 37 / 8%);
+  padding-top: env(safe-area-inset-top);
+}
+
+.nav {
+  min-height: 64px;
+  padding: 8px max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #e7f1eb;
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.recenter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--accent);
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.recenter:not(:disabled):hover {
+  background: #eef5f0;
+}
+
+.recenter:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.brand:focus-visible, .recenter:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.map-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+#map {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  background: #e6ebe5;
+  font-family: inherit;
+}
+
+#map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: #243b33;
+}
+
+#map .leaflet-bar {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgb(28 48 37 / 12%);
+}
+
+#map .leaflet-bar a:first-child {
+  border-radius: 9px 9px 0 0;
+}
+
+#map .leaflet-bar a:last-child {
+  border-radius: 0 0 9px 9px;
+}
+
+#map .leaflet-left .leaflet-control {
+  margin-left: max(16px, env(safe-area-inset-left));
+}
+
+#map .leaflet-top .leaflet-control {
+  margin-top: 16px;
+}
+
+#map .leaflet-right .leaflet-control {
+  margin-right: env(safe-area-inset-right);
+}
+
+#map .leaflet-bottom .leaflet-control {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+.map-status {
+  position: absolute;
+  z-index: 1000;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 14px 18px;
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgb(28 48 37 / 12%);
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .nav {
+    min-height: 60px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 1.05rem;
+  }
+
+  .recenter {
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 350px) {
+  .recenter span {
+    display: none;
+  }
+}
