@@ -1,4 +1,4 @@
-function initPois(map) {
+function initPois(map, routing) {
   const byId = id => document.getElementById(id);
   const addButton = byId("new-poi");
   const editor = byId("poi-editor");
@@ -101,6 +101,7 @@ function initPois(map) {
   }
 
   const places = initPlaceSearch(map, markers, categories, {
+    routing,
     onOpen() {
       toggleFilter(false);
       setPicking(false);
@@ -208,6 +209,7 @@ function initPois(map) {
 
   addButton.addEventListener("click", () => {
     places.close();
+    routing.hide();
     setPicking(!picking);
   });
   byId("cancel-pick").addEventListener("click", () => setPicking(false));
@@ -230,6 +232,11 @@ function initPois(map) {
 
   address.addEventListener("input", stopLookup);
   editor.addEventListener("close", stopLookup);
+  byId("route-poi").addEventListener("click", () => {
+    details.close();
+    places.routeTo(selected);
+  });
+
   byId("edit-poi").addEventListener("click", () => {
     details.close();
     openEditor(selected);
@@ -270,6 +277,7 @@ function initPois(map) {
       const poi = id
         ? await api("/" + id, "PUT", data)
         : await api("", "POST", { ...data, lat, lng });
+      routing.updateDestination(poi);
       putMarker(poi);
       editor.close();
     } catch (error) {
@@ -284,6 +292,7 @@ function initPois(map) {
     setBusy(details, true);
     try {
       await api("/" + selected.id, "DELETE");
+      routing.clearDestination(selected.id);
       removeMarker(selected.id);
       details.close();
     } catch (error) {

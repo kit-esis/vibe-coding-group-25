@@ -3,6 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { DEFAULT_CATEGORY } = require("./lib/categories");
 const { openStore } = require("./lib/store");
+const { createRouter, modes } = require("./lib/routing");
 const { createGeocoder } = require("./lib/address");
 
 function validLocation(body) {
@@ -33,6 +34,7 @@ function findPoi(data, id) {
 
 async function createApp({
   directory = path.join(__dirname, "data"),
+  getRoute = createRouter(),
   geocoder = createGeocoder(),
   addressForPoi = geocoder.addressForPoi,
   searchPlaces = geocoder.searchPlaces
@@ -52,6 +54,26 @@ async function createApp({
 
   app.get("/api/pois", (req, res) => {
     res.set("Cache-Control", "no-store").json(store.read().pois);
+  });
+
+  app.post("/api/route", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const { mode, start, end } = req.body || {};
+    if (!modes.has(mode) || !validLocation(start) || !validLocation(end)) {
+      return res.status(400).json({ error: "Bitte prüfe Start, Ziel und Verkehrsmittel." });
+    }
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
+    try {
+      const route = await getRoute(mode, start, end, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!route) return res.status(404).json({ error: "Für dieses Verkehrsmittel wurde kein Weg gefunden." });
+      res.json(route);
+    } catch {
+      if (!controller.signal.aborted) {
+        res.status(503).json({ error: "Routenberechnung momentan nicht möglich. Bitte versuche es erneut." });
+      }
+    }
   });
 
   app.post("/api/places/search", async (req, res) => {

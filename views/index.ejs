@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="/routing.js"></script>
   <script defer src="/places.js"></script>
   <script defer src="/pois.js"></script>
   <script defer src="/map.js"></script>
@@ -104,6 +105,25 @@
       <p class="map-status">Bitte aktiviere JavaScript, um die interaktive Karte zu nutzen.</p>
     </noscript>
   </main>
+  <section id="route-panel" aria-label="Routenplanung" hidden>
+    <div class="route-content">
+      <div class="route-summary">
+        <strong id="route-title"></strong>
+        <div id="route-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="route-modes" role="group" aria-label="Verkehrsmittel">
+        <button type="button" data-mode="foot" aria-pressed="true">Zu Fuß</button>
+        <button type="button" data-mode="bike" aria-pressed="false">Fahrrad</button>
+        <button type="button" data-mode="car" aria-pressed="false">Auto</button>
+      </div>
+      <button type="button" id="hide-route" class="action" aria-label="Route ausblenden">Ausblenden</button>
+      <small class="route-credit">
+        <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">Routing: OSRM / FOSSGIS</a>
+        · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Karte korrigieren</a>
+      </small>
+    </div>
+  </section>
   <dialog id="poi-editor" aria-labelledby="editor-heading">
     <form id="poi-form">
       <div class="dialog-heading">
@@ -152,6 +172,7 @@
       <dt>Autor:in</dt>
       <dd id="poi-author"></dd>
     </dl>
+    <button class="action primary" id="route-poi" type="button">Route hierher</button>
     <p class="form-error" id="delete-error" role="alert"></p>
     <div class="dialog-actions">
       <button id="delete-poi" class="action danger" type="button">Löschen</button>

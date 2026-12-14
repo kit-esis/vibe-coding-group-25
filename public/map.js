@@ -38,10 +38,12 @@
   });
   tiles.addTo(map);
 
-  initPois(map);
+  const routing = initRouting(map);
+  initPois(map, routing);
 
   recenter.disabled = false;
   recenter.addEventListener("click", () => {
+    routing.hide();
     map.setView(center, cityZoom);
   });
 

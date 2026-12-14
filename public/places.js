@@ -1,4 +1,4 @@
-function initPlaceSearch(map, markers, categories, { onOpen, onSelect }) {
+function initPlaceSearch(map, markers, categories, { onOpen, onSelect, routing }) {
   const byId = id => document.getElementById(id);
   const panel = byId("places-panel");
   const listButton = byId("list-places");
@@ -31,7 +31,25 @@ function initPlaceSearch(map, markers, categories, { onOpen, onSelect }) {
     locationPin = null;
   }
 
+  function routeTo(place) {
+    close();
+    clearPin();
+    input.blur();
+    routing.start(place);
+  }
+
+  function routeButton(place) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "action route-to";
+    button.textContent = "Route hierher";
+    button.setAttribute("aria-label", "Route hierher: " + place.title);
+    button.addEventListener("click", () => routeTo(place));
+    return button;
+  }
+
   function jump(place, isPoi) {
+    routing.hide();
     close();
     clearPin();
     input.blur();
@@ -47,7 +65,10 @@ function initPlaceSearch(map, markers, categories, { onOpen, onSelect }) {
     locationPin = L.circleMarker(point, {
       radius: 9, color: "#fff", weight: 3, fillColor: "#196c59", fillOpacity: 1
     }).addTo(map);
-    locationPin.bindPopup(label).openPopup();
+    const popup = document.createElement("div");
+    popup.className = "address-popup";
+    popup.append(label, routeButton(place));
+    locationPin.bindPopup(popup).openPopup();
   }
 
   function appendResult(list, place, category) {
@@ -72,7 +93,7 @@ function initPlaceSearch(map, markers, categories, { onOpen, onSelect }) {
     }
     button.append(copy);
     button.addEventListener("click", () => jump(place, Boolean(category)));
-    item.append(button);
+    item.append(button, routeButton(place));
     list.append(item);
   }
 
@@ -168,6 +189,7 @@ function initPlaceSearch(map, markers, categories, { onOpen, onSelect }) {
   form.querySelector("button").disabled = false;
   return {
     close,
+    routeTo,
     ready() {
       loaded = true;
       if (!panel.hidden) showSaved();

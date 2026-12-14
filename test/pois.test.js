@@ -23,6 +23,13 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
   const directory = await scratch(t);
   const app = await createApp({
     directory,
+    getRoute: async (mode, start, end) => {
+      if (mode === "bike") return null;
+      if (mode === "car") throw new Error("Offline");
+      return { distance: 100, duration: 90, geometry: {
+        type: "LineString", coordinates: [[start.lng, start.lat], [end.lng, end.lat]]
+      } };
+    },
     searchPlaces: async query => {
       if (query === "offline") throw new Error("Offline");
       return [{ title: query, lat: example.lat, lng: example.lng }];
@@ -42,6 +49,18 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
 
   const html = await (await fetch(base + "/")).text();
   assert.match(html, /Neuer POI/);
+  assert.match(html, /Route hierher/);
+  const route = (mode, start = { lat: 49.4, lng: 8.68 }) => fetch(base + "/api/route", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode, start, end: { lat: 49.41, lng: 8.69 } })
+  });
+  assert.equal((await route("train")).status, 400);
+  assert.equal((await route("foot", { lat: 91, lng: 2 })).status, 400);
+  assert.equal((await route("bike")).status, 404);
+  assert.equal((await route("car")).status, 503);
+  const walking = await route("foot");
+  assert.equal(walking.headers.get("cache-control"), "no-store");
+  assert.equal((await walking.json()).duration, 90);
   assert.match(html, /Meine Orte/);
   assert.match(html, /id="place-query"/);
   const search = query => fetch(base + "/api/places/search", {
