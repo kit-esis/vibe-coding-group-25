@@ -318,7 +318,8 @@ button:disabled {
 
 .poi-pin:hover .category-icon, .poi-pin:focus-visible .category-icon {
   transform: scale(1.12);
-  transform-origin: bottom center;
+  /* The 36px square turns 45°: its tip is 18 + 18√2 px below the top. */
+  transform-origin: 50% 43.5px;
 }
 
 dialog {

@@ -146,7 +146,7 @@ function initTours(map, markers, categories, routing, { prepare, syncPois, resto
       if (number) badge.textContent = number;
       const icon = L.divIcon({
         className: number ? "tour-pin" : "poi-pin", html: badge,
-        iconSize: [44, 44], iconAnchor: number ? [22, 22] : [22, 42]
+        iconSize: [44, 44], iconAnchor: number ? [22, 22] : [22, 43.5]
       });
       const marker = L.marker(stopPoint(poi.id), { icon, title: label, zIndexOffset: number ? 1000 : 0 });
       marker.addTo(pins);

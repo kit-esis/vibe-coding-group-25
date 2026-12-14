@@ -157,7 +157,7 @@ function initPois(map, routing) {
       className: "poi-pin",
       html: icon.cloneNode(true),
       iconSize: [44, 44],
-      iconAnchor: [22, 42]
+      iconAnchor: [22, 43.5]
     });
     const label = poi.title + " · " + name;
     const marker = L.marker([poi.lat, poi.lng], { icon: pin, title: label });
