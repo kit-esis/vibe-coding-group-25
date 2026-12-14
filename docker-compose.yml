@@ -3,6 +3,8 @@ services:
     build: .
     ports:
       - "${PORT:-3000}:3000"
+    environment:
+      NOMINATIM_URL: "${NOMINATIM_URL:-https://nominatim.openstreetmap.org/reverse}"
     volumes:
       - data:/app/data
 

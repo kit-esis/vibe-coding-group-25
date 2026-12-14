@@ -1,17 +1,104 @@
 const express = require("express");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { openStore } = require("./lib/store");
+const { createAddressLookup } = require("./lib/address");
 
-const app = express();
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views"));
-app.use(express.static(path.join(__dirname, "public")));
+function validLocation(body) {
+  return Number.isFinite(body?.lat) && Math.abs(body.lat) <= 90 &&
+    Number.isFinite(body?.lng) && Math.abs(body.lng) <= 180;
+}
 
-app.get("/", (req, res) => {
-  res.render("index", {
-    title: "StadtApp Heidelberg"
+function readFields(body) {
+  const limits = { title: 100, description: 2000, address: 500, author: 80 };
+  const fields = {};
+  for (const [key, limit] of Object.entries(limits)) {
+    const value = body?.[key];
+    if (typeof value !== "string" || !value.trim() || value.length > limit) return null;
+    fields[key] = value.trim();
+  }
+  return fields;
+}
+
+function findPoi(data, id) {
+  const index = data.pois.findIndex(poi => poi.id === id);
+  if (index < 0) throw Object.assign(new Error("Dieser POI existiert nicht mehr."), { status: 404 });
+  return index;
+}
+
+async function createApp({
+  directory = path.join(__dirname, "data"),
+  addressForPoi = createAddressLookup()
+} = {}) {
+  const store = await openStore(directory);
+  const app = express();
+  app.set("view engine", "ejs");
+  app.set("views", path.join(__dirname, "views"));
+  app.use(express.static(path.join(__dirname, "public")));
+
+  app.get("/", (req, res) => {
+    res.render("index", { title: "StadtApp Heidelberg" });
   });
-});
 
-app.listen(3000, "0.0.0.0", () => {
-  console.log("Server läuft auf Port 3000");
-});
+  app.use("/api", express.json({ limit: "24kb" }));
+
+  app.get("/api/pois", (req, res) => {
+    res.set("Cache-Control", "no-store").json(store.read().pois);
+  });
+
+  app.post("/api/pois/address", async (req, res) => {
+    if (!validLocation(req.body)) return res.status(400).json({ error: "Ungültiger Standort." });
+    try {
+      const address = await addressForPoi(req.body.lat, req.body.lng);
+      res.json({ address });
+    } catch {
+      res.status(503).json({ error: "Adresse momentan nicht verfügbar." });
+    }
+  });
+
+  app.post("/api/pois", async (req, res) => {
+    const fields = readFields(req.body);
+    if (!fields || !validLocation(req.body)) {
+      return res.status(400).json({ error: "Bitte prüfe alle Felder und den Standort." });
+    }
+    const poi = { id: randomUUID(), lat: req.body.lat, lng: req.body.lng, ...fields };
+    await store.update(data => data.pois.push(poi));
+    res.status(201).json(poi);
+  });
+
+  app.put("/api/pois/:id", async (req, res) => {
+    const fields = readFields(req.body);
+    if (!fields) return res.status(400).json({ error: "Bitte prüfe alle Felder." });
+    const updated = await store.update(data => {
+      const poi = data.pois[findPoi(data, req.params.id)];
+      return Object.assign(poi, fields);
+    });
+    res.json(updated);
+  });
+
+  app.delete("/api/pois/:id", async (req, res) => {
+    await store.update(data => data.pois.splice(findPoi(data, req.params.id), 1));
+    res.sendStatus(204);
+  });
+
+  app.use("/api", (err, req, res, next) => {
+    if (err.status === 404) return res.status(404).json({ error: "Dieser POI existiert nicht mehr." });
+    if (err.status === 400 || err.status === 413) {
+      return res.status(err.status).json({ error: "Ungültige oder zu große Eingabe." });
+    }
+    console.error("Fehler beim Speichern:", err);
+    res.status(500).json({ error: "Speichern fehlgeschlagen. Bitte versuche es erneut." });
+  });
+  return app;
+}
+
+if (require.main === module) {
+  createApp().then(app => {
+    app.listen(3000, "0.0.0.0", () => console.log("Server läuft auf Port 3000"));
+  }).catch(error => {
+    console.error("App-Daten konnten nicht geöffnet werden:", error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { createApp };

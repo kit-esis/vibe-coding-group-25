@@ -38,6 +38,8 @@
   });
   tiles.addTo(map);
 
+  initPois(map);
+
   recenter.disabled = false;
   recenter.addEventListener("click", () => {
     map.setView(center, cityZoom);

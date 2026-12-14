@@ -60,7 +60,7 @@ body {
   font-size: 22px;
 }
 
-.recenter {
+.action, .recenter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,16 +78,16 @@ body {
   white-space: nowrap;
 }
 
-.recenter:not(:disabled):hover {
+.action:not(:disabled):hover, .recenter:not(:disabled):hover {
   background: #eef5f0;
 }
 
-.recenter:disabled {
+button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.brand:focus-visible, .recenter:focus-visible {
+.brand:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -187,8 +187,219 @@ body {
   }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 540px) {
+  .nav {
+    gap: 8px;
+  }
+
+  .recenter {
+    width: 44px;
+    flex-shrink: 0;
+  }
+
   .recenter span {
+    display: none;
+  }
+}
+
+#new-poi {
+  margin-left: auto;
+  gap: 5px;
+}
+
+.plus {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.action.primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.action.primary:not(:disabled):hover, #new-poi[aria-pressed="true"] {
+  background: #184a3e;
+}
+
+.action.danger {
+  color: #a22d2d;
+  border-color: #efd6d2;
+}
+
+.action.danger:not(:disabled):hover {
+  background: #fff3f1;
+}
+
+#map.picking {
+  cursor: crosshair;
+}
+
+.map-tip:not([hidden]) {
+  position: absolute;
+  z-index: 1000;
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px 4px 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgb(28 48 37 / 18%);
+  font-size: 0.9rem;
+}
+
+.map-tip button, .close {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+.poi-pin::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  background: radial-gradient(circle, #fff 0 5px, var(--accent) 5.5px);
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: -2px 2px 6px rgb(16 42 34 / 35%);
+}
+
+.poi-pin:hover::before, .poi-pin:focus-visible::before {
+  --accent: #14392f;
+}
+
+dialog {
+  width: min(440px, calc(100% - 24px));
+  max-width: none;
+  max-height: 92vh;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 20px 24px 24px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 12px 56px rgb(15 39 31 / 22%);
+  color: inherit;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(17 33 30 / 38%);
+}
+
+.dialog-heading, .dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.dialog-heading h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+
+.close {
+  min-width: 44px;
+  margin-right: -10px;
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.dialog-actions {
+  margin-top: 22px;
+}
+
+.dialog-actions .action {
+  flex: 1;
+}
+
+#poi-form label, #poi-details dt {
+  display: block;
+  margin-top: 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#poi-form input, #poi-form textarea {
+  display: block;
+  margin-top: 6px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #c9d6ce;
+  border-radius: 10px;
+  font: 1rem/1.4 system-ui, sans-serif;
+  color: inherit;
+  resize: vertical;
+}
+
+#poi-details dd {
+  margin: 3px 0 0;
+}
+
+#poi-description {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.hint, #poi-details dt {
+  color: #52665c;
+  font-size: 0.8rem;
+}
+
+.hint:not(:empty) {
+  margin-top: 6px;
+}
+
+.form-error {
+  font-size: 0.9rem;
+  color: #a22d2d;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  dialog {
+    padding: 12px 16px 18px;
+    border-radius: 16px;
+  }
+
+  .action {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 375px) {
+  .nav {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .brand {
+    gap: 5px;
+    font-size: 1rem;
+  }
+
+  #new-poi .plus {
     display: none;
   }
 }

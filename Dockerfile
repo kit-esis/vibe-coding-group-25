@@ -9,6 +9,7 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY . .
+RUN npm test
 
 EXPOSE 3000
 

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="/pois.js"></script>
   <script defer src="/map.js"></script>
 </head>
 <body>
@@ -19,7 +20,10 @@
         <span class="brand-icon" aria-hidden="true">🏰</span>
         <span>Heidelberg</span>
       </a>
-      <button class="recenter" id="recenter" type="button" aria-label="Karte auf Heidelberg zentrieren" disabled>
+      <button class="action primary" id="new-poi" type="button" aria-pressed="false" disabled>
+        <span aria-hidden="true" class="plus">+</span> Neuer POI
+      </button>
+      <button class="recenter" id="recenter" type="button" title="Karte auf Heidelberg zentrieren" aria-label="Karte auf Heidelberg zentrieren" disabled>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="7"></circle>
           <circle cx="12" cy="12" r="2"></circle>
@@ -32,9 +36,61 @@
   <main class="map-shell" aria-label="Stadtkarte">
     <div id="map" role="region" aria-label="Interaktive Karte von Heidelberg"></div>
     <div id="map-status" class="map-status" role="status" hidden></div>
+    <div class="map-tip" id="pick-tip" role="status" hidden>
+      <span>Wähle einen Ort auf der Karte.</span>
+      <button type="button" id="cancel-pick">Abbrechen</button>
+    </div>
+    <div class="map-tip" id="load-error" role="alert" hidden>
+      <span>POIs konnten nicht geladen werden.</span>
+      <button type="button" id="retry-pois">Erneut versuchen</button>
+    </div>
     <noscript>
       <p class="map-status">Bitte aktiviere JavaScript, um die interaktive Karte zu nutzen.</p>
     </noscript>
   </main>
+  <dialog id="poi-editor" aria-labelledby="editor-heading">
+    <form id="poi-form">
+      <div class="dialog-heading">
+        <h1 id="editor-heading">Neuer POI</h1>
+        <button class="close" type="button" aria-label="Schließen" data-close>×</button>
+      </div>
+      <label>Titel
+        <input name="title" maxlength="100" placeholder="Wie heißt dieser Ort?" required autofocus>
+      </label>
+      <label>Beschreibung
+        <textarea name="description" rows="3" maxlength="2000" placeholder="Was macht ihn besonders?" required></textarea>
+      </label>
+      <label>Adresse
+        <input name="address" maxlength="500" required aria-describedby="address-hint">
+      </label>
+      <div class="hint" id="address-hint" aria-live="polite"></div>
+      <label>Autor:in
+        <input name="author" maxlength="80" placeholder="Name oder Pseudonym" required>
+      </label>
+      <p class="form-error" id="save-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="action" type="button" data-close>Abbrechen</button>
+        <button class="action primary" type="submit">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="poi-details" aria-labelledby="poi-title">
+    <div class="dialog-heading">
+      <h1 id="poi-title"></h1>
+      <button class="close" type="button" data-close aria-label="Schließen" autofocus>×</button>
+    </div>
+    <p id="poi-description"></p>
+    <dl>
+      <dt>Adresse</dt>
+      <dd id="poi-address"></dd>
+      <dt>Autor:in</dt>
+      <dd id="poi-author"></dd>
+    </dl>
+    <p class="form-error" id="delete-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button id="delete-poi" class="action danger" type="button">Löschen</button>
+      <button id="edit-poi" class="action primary" type="button">Bearbeiten</button>
+    </div>
+  </dialog>
 </body>
 </html>
