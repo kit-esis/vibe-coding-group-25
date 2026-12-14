@@ -64,12 +64,16 @@ function initRouting(map) {
     return length + " · ca. " + time;
   }
 
-  function draw(route, start, end) {
+  function drawLine(route, group) {
     // OSRM GeoJSON uses longitude first; Leaflet's polyline uses latitude first.
     const path = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
     const options = { interactive: false, lineCap: "round", lineJoin: "round" };
-    L.polyline(path, { ...options, color: "#fff", weight: 9, opacity: 0.9 }).addTo(layers);
-    const line = L.polyline(path, { ...options, color: "#245ed1", weight: 5 }).addTo(layers);
+    L.polyline(path, { ...options, color: "#fff", weight: 9, opacity: 0.9 }).addTo(group);
+    return L.polyline(path, { ...options, color: "#245ed1", weight: 5 }).addTo(group);
+  }
+
+  function draw(route, start, end) {
+    const line = drawLine(route, layers);
     const dot = { color: "#fff", weight: 3, radius: 8, fillOpacity: 1 };
     const origin = [start.lat, start.lng];
     const target = [end.lat, end.lng];
@@ -141,6 +145,8 @@ function initRouting(map) {
   });
 
   return {
+    drawLine,
+    summary,
     start(place) {
       destination = place;
       title.textContent = "Nach: " + place.title;

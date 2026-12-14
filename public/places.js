@@ -189,6 +189,7 @@ function initPlaceSearch(map, markers, categories, { onOpen, onSelect, routing }
   form.querySelector("button").disabled = false;
   return {
     close,
+    clearPin,
     routeTo,
     ready() {
       loaded = true;

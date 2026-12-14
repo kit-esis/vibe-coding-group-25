@@ -1,0 +1,225 @@
+/* Keep the map usable beside the editor and above it on small screens. */
+#tour-workspace[hidden], #tour-workspace [hidden],
+.tour-active #place-search, .tour-active #list-places,
+.tour-active #new-poi, .tour-active #filter-menu {
+  display: none;
+}
+
+.tour-active .place-controls {
+  flex: none;
+  order: 0;
+  margin: 0 0 0 auto;
+}
+
+.tour-active #open-tours {
+  background: #e7f1eb;
+  border-color: var(--accent);
+}
+
+#tours-dialog {
+  width: min(520px, calc(100% - 24px));
+}
+
+#new-tour {
+  width: 100%;
+  margin: 12px 0;
+}
+
+#tours-note, #tour-instruction, #tour-meta {
+  color: #52665c;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+#tours-note:empty {
+  display: none;
+}
+
+#tours-list, #tour-stops {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#tours-list li, #tour-stops li, .tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#tours-list li, #tour-stops li {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+
+.tour-select, .stop-name, .stop-control {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 6px 4px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.tour-select, .stop-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tour-select span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: #52665c;
+}
+
+.stop-control {
+  width: 44px;
+  text-align: center;
+  font-size: 1.2rem;
+  background: #eef4f0;
+}
+
+.tour-select:hover, .stop-name:hover, .stop-control:enabled:hover {
+  background: #e7f1eb;
+}
+
+#tour-workspace {
+  order: 1;
+  width: min(380px, 42vw);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: white;
+  padding: 14px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 16px;
+  border-left: 1px solid var(--line);
+}
+
+#tour-heading {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+#tour-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+#tour-fields input, #tour-fields select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c9d6ce;
+  color: inherit;
+  border-radius: 10px;
+  background: white;
+  padding: 6px 8px;
+  font: 1rem system-ui, sans-serif;
+  margin-top: 4px;
+}
+
+#tour-overview {
+  margin-bottom: 12px;
+}
+
+#tour-metrics {
+  display: block;
+  color: #24559b;
+  margin-top: 6px;
+}
+
+.tour-actions {
+  margin: 10px 0;
+  gap: 10px;
+}
+
+.tour-actions .action {
+  flex: 1;
+}
+
+#map .tour-pin {
+  display: grid;
+  place-items: center;
+}
+
+#map .tour-pin span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 4px;
+  border-radius: 50%;
+  border: 3px solid white;
+  color: white;
+  background: #184a3e;
+  box-shadow: 0 2px 6px #14392f63;
+  font: 700 1rem system-ui, sans-serif;
+}
+
+@media (max-width: 800px) and (orientation: portrait) {
+  .tour-active .map-shell {
+    flex-direction: column;
+  }
+
+  .tour-active #map {
+    min-height: 0;
+  }
+
+  #tour-workspace {
+    width: 100%;
+    max-height: 46vh;
+    max-height: 46dvh;
+    flex: none;
+    padding-top: 5px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  #tour-instruction {
+    margin: 8px 0;
+  }
+}
+
+@media (max-width: 640px) and (orientation: landscape) {
+  #tour-workspace {
+    width: 50vw;
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 490px) {
+  #tours-list li {
+    flex-wrap: wrap;
+  }
+
+  .tour-select {
+    flex: 0 0 100%;
+  }
+
+  #tours-list .action {
+    flex: 1;
+  }
+
+  .place-controls #open-tours, .place-controls #list-places {
+    padding: 0 8px;
+  }
+
+  #place-query {
+    padding-left: 6px;
+  }
+
+  .place-controls {
+    gap: 5px;
+  }
+}

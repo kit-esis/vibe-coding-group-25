@@ -3,6 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { DEFAULT_CATEGORY } = require("./lib/categories");
 const { openStore } = require("./lib/store");
+const { registerTours, removeStop, TourError } = require("./lib/tours");
 const { createRouter, modes } = require("./lib/routing");
 const { createGeocoder } = require("./lib/address");
 
@@ -51,6 +52,8 @@ async function createApp({
   });
 
   app.use("/api", express.json({ limit: "24kb" }));
+
+  registerTours(app, store, getRoute);
 
   app.get("/api/pois", (req, res) => {
     res.set("Cache-Control", "no-store").json(store.read().pois);
@@ -119,11 +122,15 @@ async function createApp({
   });
 
   app.delete("/api/pois/:id", async (req, res) => {
-    await store.update(data => data.pois.splice(findPoi(data, req.params.id), 1));
+    await store.update(data => {
+      data.pois.splice(findPoi(data, req.params.id), 1);
+      removeStop(data, req.params.id);
+    });
     res.sendStatus(204);
   });
 
   app.use("/api", (err, req, res, next) => {
+    if (err instanceof TourError) return res.status(err.status).json({ error: err.message });
     if (err.status === 404) return res.status(404).json({ error: "Dieser POI existiert nicht mehr." });
     if (err.status === 400 || err.status === 413) {
       return res.status(err.status).json({ error: "Ungültige oder zu große Eingabe." });

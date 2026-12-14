@@ -8,10 +8,12 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/tours.css">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script defer src="/routing.js"></script>
   <script defer src="/places.js"></script>
+  <script defer src="/tours.js"></script>
   <script defer src="/pois.js"></script>
   <script defer src="/map.js"></script>
 </head>
@@ -29,6 +31,7 @@
           </svg>
           Orte
         </button>
+        <button class="action" id="open-tours" type="button" aria-haspopup="dialog" disabled>Touren</button>
         <form id="place-search" role="search" aria-label="Orte und Adressen in Heidelberg">
           <input type="search" id="place-query" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" aria-controls="places-panel" maxlength="160" autocomplete="off" enterkeyhint="search" disabled>
           <button type="submit" class="search-submit" aria-label="Suchen" title="Suchen" disabled>
@@ -92,6 +95,49 @@
       </section>
     </aside>
     <div id="map" role="region" aria-label="Interaktive Karte von Heidelberg"></div>
+    <aside id="tour-workspace" aria-label="Tour" hidden>
+      <header class="dialog-heading">
+        <h2 id="tour-heading"></h2>
+        <button class="close" type="button" id="close-tour" aria-label="Tour schließen">×</button>
+      </header>
+      <form id="tour-form">
+        <div id="tour-fields">
+          <label>Name
+            <input id="tour-name" required maxlength="100" placeholder="z. B. Durch die Altstadt">
+          </label>
+          <label>Fortbewegung
+            <select id="tour-mode" required>
+              <option value="foot">Zu Fuß</option>
+              <option value="bike">Fahrrad</option>
+              <option value="car">Auto</option>
+            </select>
+          </label>
+        </div>
+        <div id="tour-overview">
+          <div id="tour-meta"></div>
+          <strong id="tour-metrics" role="status"></strong>
+          <button type="button" id="retry-tour" class="action" hidden>Erneut versuchen</button>
+        </div>
+        <p id="tour-instruction">Tippe mindestens zwei Orte auf der Karte an. Mit den Pfeilen änderst du die Reihenfolge.</p>
+        <ol id="tour-stops" aria-label="Stopps in Reihenfolge"></ol>
+        <p class="form-error" id="tour-error" role="alert"></p>
+        <div class="tour-actions" id="tour-save-actions">
+          <button type="button" class="action" id="cancel-tour">Abbrechen</button>
+          <button type="submit" class="action primary" id="save-tour">Speichern</button>
+        </div>
+        <div id="tour-view-actions">
+          <div class="tour-actions">
+            <button type="button" class="action" id="edit-tour">Bearbeiten</button>
+            <button type="button" class="action primary" id="hide-tour">Ausblenden</button>
+          </div>
+          <small class="route-credit">
+            <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a>
+            · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+            · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Karte korrigieren</a>
+          </small>
+        </div>
+      </form>
+    </aside>
     <div id="map-status" class="map-status" role="status" hidden></div>
     <div class="map-tip" id="pick-tip" role="status" hidden>
       <span>Wähle einen Ort auf der Karte.</span>
@@ -124,6 +170,15 @@
       </small>
     </div>
   </section>
+  <dialog id="tours-dialog" aria-labelledby="tours-title">
+    <div class="dialog-heading">
+      <h1 id="tours-title">Touren</h1>
+      <button class="close" type="button" id="close-tours" aria-label="Touren schließen">×</button>
+    </div>
+    <button class="action primary" id="new-tour" type="button">Neue Tour</button>
+    <p id="tours-note" role="status"></p>
+    <ul id="tours-list"></ul>
+  </dialog>
   <dialog id="poi-editor" aria-labelledby="editor-heading">
     <form id="poi-form">
       <div class="dialog-heading">

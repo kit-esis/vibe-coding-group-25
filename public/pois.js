@@ -116,6 +116,18 @@ function initPois(map, routing) {
     }
   });
 
+  const tours = initTours(map, markers, categories, routing, {
+    prepare() {
+      toggleFilter(false);
+      places.close();
+      places.clearPin();
+      setPicking(false);
+      routing.hide();
+    },
+    syncPois,
+    restore: applyFilter
+  });
+
   function showDetails(poi, fromList = false) {
     places.close();
     details.classList.toggle("from-list", fromList);
@@ -155,12 +167,21 @@ function initPois(map, routing) {
     markers.set(poi.id, { layer, marker, poi });
   }
 
+  function syncPois(pois) {
+    const ids = new Set(pois.map(poi => poi.id));
+    for (const id of markers.keys()) {
+      if (!ids.has(id)) removeMarker(id);
+    }
+    for (const poi of pois) putMarker(poi);
+    places.ready();
+  }
+
   async function loadPois() {
     byId("load-error").hidden = true;
     try {
       const pois = await api("");
-      for (const poi of pois) putMarker(poi);
-      places.ready();
+      syncPois(pois);
+      tours.ready();
       addButton.disabled = false;
       filter.disabled = false;
     } catch {
@@ -288,7 +309,7 @@ function initPois(map, routing) {
   });
 
   byId("delete-poi").addEventListener("click", async () => {
-    if (busy || !window.confirm("Diesen POI wirklich löschen?")) return;
+    if (busy || !window.confirm("Diesen POI löschen und aus allen Touren entfernen? Touren mit weniger als zwei verbleibenden Stopps werden ebenfalls gelöscht.")) return;
     setBusy(details, true);
     try {
       await api("/" + selected.id, "DELETE");
