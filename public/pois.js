@@ -44,7 +44,10 @@ function initPois(map) {
   function toggleFilter(open) {
     panel.hidden = !open;
     filter.setAttribute("aria-expanded", String(open));
-    if (open) setPicking(false);
+    if (open) {
+      places.close();
+      setPicking(false);
+    }
   }
 
   filter.addEventListener("click", () => toggleFilter(panel.hidden));
@@ -97,7 +100,24 @@ function initPois(map) {
     if (active) map.getContainer().focus();
   }
 
-  function showDetails(poi) {
+  const places = initPlaceSearch(map, markers, categories, {
+    onOpen() {
+      toggleFilter(false);
+      setPicking(false);
+    },
+    onSelect(poi) {
+      const category = categories.get(poi.category);
+      if (!category.checkbox.checked) {
+        category.checkbox.checked = true;
+        applyFilter();
+      }
+      showDetails(poi, true);
+    }
+  });
+
+  function showDetails(poi, fromList = false) {
+    places.close();
+    details.classList.toggle("from-list", fromList);
     setPicking(false);
     selected = poi;
     for (const field of fields) byId("poi-" + field).textContent = poi[field];
@@ -105,6 +125,9 @@ function initPois(map) {
     byId("poi-category").replaceChildren(category.icon.cloneNode(true), category.name);
     byId("delete-error").textContent = "";
     details.showModal();
+    if (fromList && window.matchMedia("(max-width: 860px)").matches) {
+      map.panBy([0, Math.round(details.offsetHeight / 2)], { animate: false });
+    }
   }
 
   function removeMarker(id) {
@@ -128,7 +151,7 @@ function initPois(map) {
     marker.on("click", () => showDetails(poi));
     marker.on("add", () => marker.getElement().setAttribute("aria-label", label));
     layer.addLayer(marker);
-    markers.set(poi.id, { layer, marker });
+    markers.set(poi.id, { layer, marker, poi });
   }
 
   async function loadPois() {
@@ -136,6 +159,7 @@ function initPois(map) {
     try {
       const pois = await api("");
       for (const poi of pois) putMarker(poi);
+      places.ready();
       addButton.disabled = false;
       filter.disabled = false;
     } catch {
@@ -182,7 +206,10 @@ function initPois(map) {
     openEditor({ lat, lng });
   }
 
-  addButton.addEventListener("click", () => setPicking(!picking));
+  addButton.addEventListener("click", () => {
+    places.close();
+    setPicking(!picking);
+  });
   byId("cancel-pick").addEventListener("click", () => setPicking(false));
   map.on("click", event => {
     if (picking) pick(event.latlng);

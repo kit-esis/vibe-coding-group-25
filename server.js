@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { DEFAULT_CATEGORY } = require("./lib/categories");
 const { openStore } = require("./lib/store");
-const { createAddressLookup } = require("./lib/address");
+const { createGeocoder } = require("./lib/address");
 
 function validLocation(body) {
   return Number.isFinite(body?.lat) && Math.abs(body.lat) <= 90 &&
@@ -33,7 +33,9 @@ function findPoi(data, id) {
 
 async function createApp({
   directory = path.join(__dirname, "data"),
-  addressForPoi = createAddressLookup()
+  geocoder = createGeocoder(),
+  addressForPoi = geocoder.addressForPoi,
+  searchPlaces = geocoder.searchPlaces
 } = {}) {
   const store = await openStore(directory);
   const categories = store.read().categories;
@@ -50,6 +52,18 @@ async function createApp({
 
   app.get("/api/pois", (req, res) => {
     res.set("Cache-Control", "no-store").json(store.read().pois);
+  });
+
+  app.post("/api/places/search", async (req, res) => {
+    const query = req.body?.query;
+    if (typeof query !== "string" || query.trim().length < 2 || query.length > 160) {
+      return res.status(400).json({ error: "Bitte gib 2 bis 160 Zeichen ein." });
+    }
+    try {
+      res.json(await searchPlaces(query.trim()));
+    } catch {
+      res.status(503).json({ error: "Adresssuche momentan nicht verfügbar." });
+    }
   });
 
   app.post("/api/pois/address", async (req, res) => {

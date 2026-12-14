@@ -5,6 +5,7 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       NOMINATIM_URL: "${NOMINATIM_URL:-https://nominatim.openstreetmap.org/reverse}"
+      NOMINATIM_SEARCH_URL: "${NOMINATIM_SEARCH_URL:-}"
     volumes:
       - data:/app/data
 

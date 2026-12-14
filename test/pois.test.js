@@ -6,7 +6,7 @@ const path = require("node:path");
 const { once } = require("node:events");
 const { createApp } = require("../server");
 const { openStore } = require("../lib/store");
-const { createAddressLookup } = require("../lib/address");
+const { createGeocoder } = require("../lib/address");
 
 async function scratch(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "stadtapp-"));
@@ -23,6 +23,10 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
   const directory = await scratch(t);
   const app = await createApp({
     directory,
+    searchPlaces: async query => {
+      if (query === "offline") throw new Error("Offline");
+      return [{ title: query, lat: example.lat, lng: example.lng }];
+    },
     addressForPoi: async (lat, lng) => {
       if (lat === 0) throw new Error("Offline");
       return lat === example.lat && lng === example.lng ? example.address : "";
@@ -38,6 +42,14 @@ test("POI API: create, edit, reopen, delete and reject invalid input", async t =
 
   const html = await (await fetch(base + "/")).text();
   assert.match(html, /Neuer POI/);
+  assert.match(html, /Meine Orte/);
+  assert.match(html, /id="place-query"/);
+  const search = query => fetch(base + "/api/places/search", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query })
+  });
+  assert.equal((await search(" ")).status, 400);
+  assert.equal((await search("offline")).status, 503);
+  assert.equal((await (await search(" Testplatz ")).json())[0].title, "Testplatz");
   assert.match(html, /id="filter-button"/);
   assert.match(html, /<select name="category"/);
   assert.match(html, /<option value="cafe">☕ Café<\/option>/);
@@ -109,7 +121,7 @@ test("store preserves other data and rejects corrupt files", async t => {
 
 test("address lookup combines duplicates and formats a German address without a live call", async () => {
   let calls = 0;
-  const lookup = createAddressLookup({
+  const { addressForPoi: lookup } = createGeocoder({
     endpoint: "https://example.invalid/reverse",
     request: async (url, options) => {
       calls++;
@@ -125,5 +137,24 @@ test("address lookup combines duplicates and formats a German address without a 
   assert.equal(a, "Testweg 3, 69117 Heidelberg");
   assert.equal(b, a);
   assert.equal(await query(), a);
+  assert.equal(calls, 1);
+});
+
+test("place search limits results to Heidelberg and shares cached requests", async () => {
+  let calls = 0;
+  const { searchPlaces } = createGeocoder({
+    searchEndpoint: "https://example.invalid/search",
+    request: async url => {
+      calls++;
+      assert.equal(url.searchParams.get("q"), "Testplatz, Heidelberg");
+      assert.equal(url.searchParams.get("countrycodes"), "de");
+      const hit = { name: "Testplatz", address: { city: "Heidelberg", road: "Testweg" },
+        lat: "49.41", lon: "8.69" };
+      return Response.json([hit, hit, { ...hit, address: { city: "Mannheim" } }, { ...hit, lat: "bad" }]);
+    }
+  });
+  const result = await searchPlaces("Testplatz");
+  assert.deepEqual(result, [{ title: "Testplatz", address: "Testweg, Heidelberg", lat: 49.41, lng: 8.69 }]);
+  assert.deepEqual(await searchPlaces(" testplatz "), result);
   assert.equal(calls, 1);
 });

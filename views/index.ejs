@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="/places.js"></script>
   <script defer src="/pois.js"></script>
   <script defer src="/map.js"></script>
 </head>
@@ -20,6 +21,23 @@
         <span class="brand-icon" aria-hidden="true">🏰</span>
         <span>Heidelberg</span>
       </a>
+      <div class="place-controls" id="place-controls">
+        <button class="action" id="list-places" type="button" aria-controls="places-panel" aria-expanded="false" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"></path>
+          </svg>
+          Orte
+        </button>
+        <form id="place-search" role="search" aria-label="Orte und Adressen in Heidelberg">
+          <input type="search" id="place-query" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" aria-controls="places-panel" maxlength="160" autocomplete="off" enterkeyhint="search" disabled>
+          <button type="submit" class="search-submit" aria-label="Suchen" title="Suchen" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.8"></circle>
+              <path d="m16 16 5 5"></path>
+            </svg>
+          </button>
+        </form>
+      </div>
       <button class="action primary" id="new-poi" type="button" aria-pressed="false" disabled>
         <span aria-hidden="true" class="plus">+</span> Neuer POI
       </button>
@@ -56,6 +74,22 @@
     </nav>
   </header>
   <main class="map-shell" aria-label="Stadtkarte">
+    <aside id="places-panel" aria-label="Ortsliste und Suchergebnisse" hidden>
+      <header class="places-heading">
+        <h2>Meine Orte <span id="poi-count"></span></h2>
+        <button type="button" class="close" id="close-places" aria-label="Liste schließen">×</button>
+      </header>
+      <p class="places-note" id="poi-note" role="status"></p>
+      <ul class="place-list" id="saved-places"></ul>
+      <section id="address-section" hidden>
+        <div class="places-heading">
+          <h2>Adressen</h2>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        </div>
+        <p class="places-note" id="search-note" role="status"></p>
+        <ul class="place-list" id="found-addresses"></ul>
+      </section>
+    </aside>
     <div id="map" role="region" aria-label="Interaktive Karte von Heidelberg"></div>
     <div id="map-status" class="map-status" role="status" hidden></div>
     <div class="map-tip" id="pick-tip" role="status" hidden>
